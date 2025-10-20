@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>小胡和小根</title>
+    <style>
+        html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Arial,Helvetica,sans-serif;}
+        canvas{display:block;margin:0 auto;background:#000;}
+        h1{position:absolute;top:20px;width:100%;text-align:center;color:#fff;font-size:28px;margin:0;pointer-events:none;text-shadow:0 0 10px #f00;}
+    </style>
+</head>
+<body>
+    <h1>小胡和小根</h1>
+    <canvas id="heart"></canvas>
+
+    <script>
+        const canvas=document.getElementById('heart'),ctx=canvas.getContext('2d');
+        function resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
+        window.addEventListener('resize',resize);resize();
+
+        const particles=[],grid=10,          // 网格密度（数字越小点越密）
+              radius=2.8;                   // 点半径
+        let time=0;
+
+        /* 1. 取轮廓（用于判定内外） */
+        const contour=[];
+        for(let t=0;t<=2*Math.PI;t+=0.01){
+            const x=16*Math.sin(t)**3,
+                  y=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t));
+            contour.push({x,y});
+        }
+
+        /* 2. 扫描所有格子，判定点在心形内就加入 */
+        const scale=18;                     // ←←← 想再大就改这里
+        const bbox={l:-20,r:20,b:-20,t:20}; // 心形大致包围盒
+        for(let gx=bbox.l;gx<=bbox.r;gx+=grid/scale){
+            for(let gy=bbox.b;gy<=bbox.t;gy+=grid/scale){
+                if(insideHeart(gx,gy)) particles.push({x0:gx*scale,y0:gy*scale});
+            }
+        }
+
+        /* 3. 奇偶填充判内 */
+        function insideHeart(px,py){
+            let inside=false;
+            for(let i=0,j=contour.length-1;i<contour.length;j=i++){
+                const xi=contour[i].x,yi=contour[i].y;
+                const xj=contour[j].x,yj=contour[j].y;
+                if(((yi>py)!=(yj>py)) &&
+                   (px<(xj-xi)*(py-yi)/(yj-yi)+xi)) inside=!inside;
+            }
+            return inside;
+        }
+
+        function animate(){
+            ctx.fillStyle='rgba(0,0,0,0.08)';
+            ctx.fillRect(0,0,canvas.width,canvas.height);
+
+            const cx=canvas.width/2,cy=canvas.height/2;
+            const beat=Math.sin(time*0.04)*0.4+0.8;   // 心跳
+
+            particles.forEach(p=>{
+                const x=p.x0*beat+cx;
+                const y=p.y0*beat+cy;
+                const hue=(time*2+p.x0+p.y0)%360;
+                ctx.fillStyle=`hsl(${hue},100%,60%)`;
+                ctx.beginPath();
+                ctx.arc(x,y,radius,0,Math.PI*2);
+                ctx.fill();
+            });
+            time++;
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>
